@@ -26,7 +26,7 @@ export async function setSetting(key: string, value: string) {
   const supabase = createClient();
   const { error } = await supabase
     .from("settings")
-    .upsert({ key, value, updated_at: new Date().toISOString() }, { onConflict: "key" });
+    .upsert({ key, value, updated_at: new Date().toISOString() }, { onConflict: "user_id,key" });
 
   if (error) throw error;
 }
