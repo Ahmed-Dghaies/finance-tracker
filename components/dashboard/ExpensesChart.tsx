@@ -12,7 +12,7 @@ import {
 } from "recharts";
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { ChartContainer, ChartTooltipContent } from "@/components/ui/chart";
+import { ChartContainer, ChartTooltipContent, formatChartValue } from "@/components/ui/chart";
 
 interface ExpenseCategory {
   category: string;
@@ -76,10 +76,19 @@ export default function ExpensesChart({
           className="h-72 w-full"
         >
           <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={data} layout="vertical">
+            <BarChart
+              data={data}
+              layout="vertical"
+              margin={{ top: 8, right: 8, bottom: 8, left: 0 }}
+            >
               <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" horizontal={false} />
-              <XAxis type="number" stroke="var(--muted-foreground)" fontSize={12} />
-              <YAxis dataKey="category" type="category" axisLine hide />
+              <XAxis
+                type="number"
+                stroke="var(--muted-foreground)"
+                fontSize={12}
+                tickFormatter={formatChartValue}
+              />
+              <YAxis dataKey="category" type="category" axisLine hide width={0} />
               <Tooltip content={<ChartTooltipContent />} />
               <Bar dataKey="amount" fill="var(--chart-2)" radius={[0, 4, 4, 0]} name="Amount">
                 <LabelList dataKey="category" content={renderCustomizedLabel} />

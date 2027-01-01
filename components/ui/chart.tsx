@@ -97,6 +97,19 @@ ${colorConfig
 
 const ChartTooltip = RechartsPrimitive.Tooltip;
 
+export function formatChartValue(value: number | string | undefined): string {
+  const numericValue = typeof value === "number" ? value : Number(value);
+
+  if (!Number.isFinite(numericValue)) {
+    return String(value ?? "");
+  }
+
+  return new Intl.NumberFormat("en", {
+    notation: "compact",
+    maximumFractionDigits: 1,
+  }).format(numericValue);
+}
+
 function ChartTooltipContent({
   active,
   payload,
@@ -215,9 +228,13 @@ function ChartTooltipContent({
                         {itemConfig?.label || item.name}
                       </span>
                     </div>
-                    {item.value && (
+                    {item.value !== undefined && (
                       <span className="text-foreground font-mono font-medium tabular-nums">
-                        {item.value.toLocaleString()}
+                        {formatChartValue(
+                          typeof item.value === "number" || typeof item.value === "string"
+                            ? item.value
+                            : undefined,
+                        )}
                       </span>
                     )}
                   </div>

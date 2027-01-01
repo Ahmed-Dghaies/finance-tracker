@@ -13,7 +13,15 @@ import {
 
 import ExpensesChart from "@/components/dashboard/ExpensesChart";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { ChartContainer, ChartTooltipContent } from "@/components/ui/chart";
+import { ChartContainer, ChartTooltipContent, formatChartValue } from "@/components/ui/chart";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import useExpenses from "@/hooks/use-expenses";
 import useIncomes from "@/hooks/use-incomes";
 
@@ -133,6 +141,49 @@ export default function StatisticsPage() {
 
   const necessaryRatio = totalExpenses > 0 ? (totalNecessary / totalExpenses) * 100 : 0;
   const pleasureRatio = totalExpenses > 0 ? (totalPleasure / totalExpenses) * 100 : 0;
+
+  const currentYear = new Date().getFullYear();
+  const annualSummaries = Array.from(
+    { length: Math.max(0, currentYear - 2026 + 1) },
+    (_, index) => {
+      const year = 2026 + index;
+      return {
+        year,
+        income: 0,
+        expenses: 0,
+        necessary: 0,
+        pleasure: 0,
+        categoryTotals: new Map<string, number>(),
+      };
+    },
+  );
+  const annualSummaryByYear = new Map(annualSummaries.map((summary) => [summary.year, summary]));
+
+  allExpenses.forEach((expense) => {
+    const year = Number(expense.date.split("/")[2]);
+    const summary = annualSummaryByYear.get(year);
+    if (!summary) return;
+
+    summary.expenses += expense.amount;
+    if (expense.type === "necessary") {
+      summary.necessary += expense.amount;
+    } else {
+      summary.pleasure += expense.amount;
+    }
+    summary.categoryTotals.set(
+      expense.category,
+      (summary.categoryTotals.get(expense.category) || 0) + expense.amount,
+    );
+  });
+
+  allIncome.forEach((income) => {
+    const year = Number(income.date.split("/")[2]);
+    const summary = annualSummaryByYear.get(year);
+    if (summary) summary.income += income.amount;
+  });
+
+  const formatEuroAmount = (amount: number) =>
+    `€${amount.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
   return (
     <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
@@ -263,7 +314,7 @@ export default function StatisticsPage() {
               <CardContent>
                 <ChartContainer config={{}} className="h-72 w-full">
                   <ResponsiveContainer width="100%" height="100%">
-                    <LineChart data={trendData}>
+                    <LineChart data={trendData} margin={{ top: 8, right: 8, bottom: 8, left: -12 }}>
                       <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
                       <XAxis
                         dataKey="month"
@@ -275,7 +326,12 @@ export default function StatisticsPage() {
                         height={54}
                         tickFormatter={(value) => value.split("/")[0]}
                       />
-                      <YAxis stroke="var(--muted-foreground)" fontSize={12} />
+                      <YAxis
+                        stroke="var(--muted-foreground)"
+                        fontSize={12}
+                        width={48}
+                        tickFormatter={formatChartValue}
+                      />
                       <Tooltip content={<ChartTooltipContent />} />
                       <Line
                         type="monotone"
@@ -303,7 +359,7 @@ export default function StatisticsPage() {
               <CardContent>
                 <ChartContainer config={{}} className="h-72 w-full">
                   <ResponsiveContainer width="100%" height="100%">
-                    <LineChart data={trendData}>
+                    <LineChart data={trendData} margin={{ top: 8, right: 8, bottom: 8, left: -12 }}>
                       <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
                       <XAxis
                         dataKey="month"
@@ -315,7 +371,12 @@ export default function StatisticsPage() {
                         height={54}
                         tickFormatter={(value) => value.split("/")[0]}
                       />
-                      <YAxis stroke="var(--muted-foreground)" fontSize={12} />
+                      <YAxis
+                        stroke="var(--muted-foreground)"
+                        fontSize={12}
+                        width={48}
+                        tickFormatter={formatChartValue}
+                      />
                       <Tooltip content={<ChartTooltipContent />} />
                       <Line
                         type="monotone"
@@ -329,6 +390,68 @@ export default function StatisticsPage() {
               </CardContent>
             </Card>
           </div>
+
+          <Card className="mb-8">
+            <CardHeader>
+              <CardTitle>Yearly Summary</CardTitle>
+              <CardDescription>Income, spending, and savings breakdown by year</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Year</TableHead>
+                    <TableHead>Total Income</TableHead>
+                    <TableHead>Total Expenses</TableHead>
+                    <TableHead>Savings %</TableHead>
+                    <TableHead>Pleasure / Necessary</TableHead>
+                    <TableHead>Top 3 Expense Categories</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {annualSummaries.map((summary) => {
+                    const savingsRate =
+                      summary.income > 0
+                        ? ((summary.income - summary.expenses) / summary.income) * 100
+                        : null;
+                    const pleasurePercentage =
+                      summary.expenses > 0 ? (summary.pleasure / summary.expenses) * 100 : null;
+                    const necessaryPercentage =
+                      summary.expenses > 0 ? (summary.necessary / summary.expenses) * 100 : null;
+                    const topCategories = Array.from(summary.categoryTotals.entries())
+                      .sort(([, amountA], [, amountB]) => amountB - amountA)
+                      .slice(0, 3);
+
+                    return (
+                      <TableRow key={summary.year}>
+                        <TableCell className="font-medium">{summary.year}</TableCell>
+                        <TableCell>{formatEuroAmount(summary.income)}</TableCell>
+                        <TableCell>{formatEuroAmount(summary.expenses)}</TableCell>
+                        <TableCell>
+                          {savingsRate === null ? "—" : `${savingsRate.toFixed(1)}%`}
+                        </TableCell>
+                        <TableCell>
+                          {pleasurePercentage === null || necessaryPercentage === null
+                            ? "—"
+                            : `${pleasurePercentage.toFixed(1)}% / ${necessaryPercentage.toFixed(1)}%`}
+                        </TableCell>
+                        <TableCell className="whitespace-normal">
+                          {topCategories.length > 0
+                            ? topCategories
+                                .map(
+                                  ([category, amount]) =>
+                                    `${category} (${formatEuroAmount(amount)})`,
+                                )
+                                .join(" · ")
+                            : "—"}
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })}
+                </TableBody>
+              </Table>
+            </CardContent>
+          </Card>
 
           <ExpensesChart
             data={allExpensesCategoryRanking}

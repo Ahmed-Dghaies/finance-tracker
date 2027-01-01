@@ -3,7 +3,7 @@ import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxi
 import useIncomes from "@/hooks/use-incomes";
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../ui/card";
-import { ChartContainer, ChartTooltipContent } from "../ui/chart";
+import { ChartContainer, ChartTooltipContent, formatChartValue } from "../ui/chart";
 
 interface IncomeByCategoryChartProps {
   selectedMonth: string;
@@ -35,7 +35,12 @@ const IncomeByCategoryChart = ({ selectedMonth }: IncomeByCategoryChartProps) =>
                   textAnchor="end"
                   height={54}
                 />
-                <YAxis stroke="var(--muted-foreground)" fontSize={12} width={44} />
+                <YAxis
+                  stroke="var(--muted-foreground)"
+                  fontSize={12}
+                  width={44}
+                  tickFormatter={formatChartValue}
+                />
                 <Tooltip content={<ChartTooltipContent />} />
                 <Bar dataKey="amount" fill="var(--accent)" radius={[4, 4, 0, 0]} />
               </BarChart>

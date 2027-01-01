@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 
 import useExpenses from "@/hooks/use-expenses";
 import useIncomes from "@/hooks/use-incomes";
@@ -93,6 +93,65 @@ describe("StatisticsPage", () => {
       expect(screen.getByText("Income & Expenses Trend")).toBeInTheDocument();
       expect(screen.getByText("Savings Trend")).toBeInTheDocument();
     });
+  });
+
+  it("shows yearly summaries from 2026 through the current year", () => {
+    const currentYear = new Date().getFullYear();
+    jest.mocked(useExpenses).mockReturnValue({
+      state: {
+        isLoading: false,
+        allExpenses: [
+          {
+            id: "1",
+            amount: 200,
+            currency: "EUR",
+            category: "Rent",
+            type: "necessary",
+            date: "01/01/2026",
+          },
+          {
+            id: "2",
+            amount: 100,
+            currency: "EUR",
+            category: "Food",
+            type: "pleasure",
+            date: "01/02/2026",
+          },
+          {
+            id: "3",
+            amount: 50,
+            currency: "EUR",
+            category: "Transport",
+            type: "necessary",
+            date: "01/03/2026",
+          },
+        ],
+        allExpensesCategoryRanking: [],
+      },
+    } as any);
+    jest.mocked(useIncomes).mockReturnValue({
+      state: {
+        isLoading: false,
+        allIncome: [
+          { id: "1", amount: 1000, currency: "EUR", category: "fixed", date: "01/01/2026" },
+        ],
+      },
+    } as any);
+
+    render(<StatisticsPage />);
+
+    expect(screen.getByText("Yearly Summary")).toBeInTheDocument();
+    expect(screen.getAllByRole("row")).toHaveLength(currentYear - 2026 + 2);
+    expect(screen.getByRole("row", { name: new RegExp(String(currentYear)) })).toBeInTheDocument();
+
+    const year2026Row = screen.getByRole("row", { name: /2026/ });
+    expect(within(year2026Row).getByRole("cell", { name: "€1,000.00" })).toBeInTheDocument();
+    expect(within(year2026Row).getByRole("cell", { name: "€350.00" })).toBeInTheDocument();
+    expect(within(year2026Row).getByRole("cell", { name: "65.0%" })).toBeInTheDocument();
+    expect(within(year2026Row).getByRole("cell", { name: "28.6% / 71.4%" })).toBeInTheDocument();
+    expect(
+      within(year2026Row).getByText("Rent (€200.00) · Food (€100.00) · Transport (€50.00)"),
+    ).toBeInTheDocument();
   });
 
   it("shows empty state when no data", () => {
